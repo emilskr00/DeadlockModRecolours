@@ -1,0 +1,19 @@
+# Game data and third-party mod content are never committed: only code lives in this repo.
+*.vpk
+*.vtex_c
+*.vmat_c
+*.vmdl_c
+*.vpcf_c
+*.dds
+*.png
+!docs/**/*.png
+
+# Build outputs
+release/
+build_*/
+png/
+dds/
+
+# Downloaded tools (see README for where to get them)
+tools/vrf/
+tools/texconv/
