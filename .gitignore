@@ -11,6 +11,8 @@
 # Build outputs
 release/
 build_*/
+compiled/
+compiled-*/
 png/
 dds/
 

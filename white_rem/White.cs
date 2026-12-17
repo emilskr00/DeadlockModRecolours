@@ -3,7 +3,8 @@
 // "Rem the White" recolor.
 // cloth : royal blue -> ivory white, gold -> rich pale gold, red -> gold, pale blue -> silver-grey
 // wand  : wooden shaft -> white ivory, iridescent star tips -> warm white-gold (they glow)
-// fur   : dark charcoal fur -> ivory white keeping detail, blue markings -> warm gold
+// fur   : dark charcoal fur -> deep purple keeping detail, blue markings -> lilac glow
+// eyes  : flat deep crimson (the eye material is self-illuminated)
 // Alpha (metalness / masks) is kept untouched.
 public static class White {
   static double SStep(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
@@ -22,6 +23,10 @@ public static class White {
   static readonly double[] Glow   = { 1.00, 0.92, 0.66 };
   static readonly double[] Champagne = { 0.95, 0.88, 0.70 };
   static readonly double[] Moon   = { 1.00, 0.97, 0.88 };
+  static readonly double[] Crimson = { 0.66, 0.03, 0.10 };
+  static readonly double[] FurPurple = { 0.24, 0.10, 0.36 };
+  static readonly double[] Lilac    = { 0.80, 0.64, 1.00 };
+  static readonly double[] Lavender = { 0.88, 0.82, 1.00 };
 
   public static void Run(string inPng, string outPng, string mode) {
     var bmp = new Bitmap(inPng); int W = bmp.Width, H = bmp.Height;
@@ -31,16 +36,20 @@ public static class White {
       int i = y * bd.Stride + x * 4;
       double b = px[i] / 255.0, g = px[i + 1] / 255.0, r = px[i + 2] / 255.0, h, s, v; ToHsv(r, g, b, out h, out s, out v);
       double o0 = r, o1 = g, o2 = b;
-      if (mode == "fur") {
-        // blue markings -> pale moonlight glow; charcoal fur lifted to ivory while keeping fur detail
+      if (mode == "eyes") {
+        // eye material is self-illuminated: a flat deep crimson
+        o0 = Crimson[0]; o1 = Crimson[1]; o2 = Crimson[2];
+      } else if (mode == "fur") {
+        // charcoal fur -> deep purple keeping fur detail; blue markings -> lilac glow; pale cyan patches -> pale lavender
         double wBlue = (1 - SStep(25, 45, HueDist(h, 232))) * SStep(0.18, 0.35, s);
         double lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        double lifted = Clamp(0.86 + (lum - 0.20) * 1.10, 0.50, 1.02);   // 0.20 charcoal -> 0.86 white
-        lifted *= Lerp(0.80, 1.0, SStep(0.02, 0.08, lum));               // keep the very darkest creases a bit darker
-        double f0 = Ivory[0] * lifted, f1 = Ivory[1] * lifted, f2 = Ivory[2] * lifted;
-        double light = SStep(0.75, 0.88, v) * (1 - SStep(0.25, 0.40, s));     // pale cyan patches -> moonlight
+        double shade = Clamp(1.0 + (lum - 0.20) * 2.4, 0.40, 1.65);     // 0.20 charcoal -> base purple, detail kept
+        shade *= Lerp(0.75, 1.0, SStep(0.02, 0.08, lum));               // keep the very darkest creases darker
+        double f0 = FurPurple[0] * shade, f1 = FurPurple[1] * shade, f2 = FurPurple[2] * shade;
+        double light = SStep(0.75, 0.88, v) * (1 - SStep(0.25, 0.40, s));
         double gw = Clamp(0.85 + v * 0.4, 0.85, 1.03);
-        o0 = Lerp(Lerp(f0, Moon[0] * gw, wBlue), Moon[0], light); o1 = Lerp(Lerp(f1, Moon[1] * gw, wBlue), Moon[1], light); o2 = Lerp(Lerp(f2, Moon[2] * gw, wBlue), Moon[2], light);
+        o0 = Lerp(Lerp(f0, Lilac[0] * gw, wBlue), Lavender[0], light); o1 = Lerp(Lerp(f1, Lilac[1] * gw, wBlue), Lavender[1], light); o2 = Lerp(Lerp(f2, Lilac[2] * gw, wBlue), Lavender[2], light);
+        o0 = Clamp(o0, 0, 1); o1 = Clamp(o1, 0, 1); o2 = Clamp(o2, 0, 1);
       } else {
         bool wand = mode == "wand";
         double satW = SStep(0.22, 0.38, s);

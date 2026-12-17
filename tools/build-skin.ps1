@@ -16,6 +16,8 @@ param(
   [Parameter(Mandatory)][string]$RecolorClass,    # static class with Run(inPng, outPng, mode)
   [Parameter(Mandatory)][object[]]$Jobs,
   [Parameter(Mandatory)][string]$OutVpk,
+  [string[]]$ExtraDir,                            # optional: folders of precompiled files (models, materials, particles) copied in as-is
+  [string]$Exclude,                               # optional: regex of in-game paths to drop from the base mod (e.g. stale skeletons)
   [string]$WorkDir = (Join-Path $env:TEMP "deadlock-skin-build"),
   [string]$GameDir = "C:\Program Files (x86)\Steam\steamapps\common\Deadlock\game\citadel"
 )
@@ -33,6 +35,14 @@ New-Item -ItemType Directory -Force $mod, $base, $tmp | Out-Null
 
 [void][Vpk]::Extract($BaseModVpk, '.', $mod)
 Get-ChildItem $mod -Filter README* | Remove-Item
+if ($Exclude) {
+  Get-ChildItem $mod -Recurse -File | Where-Object { $_.FullName.Substring($mod.Length + 1).Replace('\', '/') -match $Exclude } |
+    ForEach-Object { Write-Output "excluded $($_.FullName.Substring($mod.Length + 1))"; Remove-Item $_.FullName }
+}
+foreach ($x in @($ExtraDir | Where-Object { $_ -and (Test-Path $_) })) {   # before the jobs, so extra files can be recolored too
+  Copy-Item (Join-Path $x '*') $mod -Recurse -Force
+  Write-Output ("added {0} precompiled files from {1}" -f (Get-ChildItem $x -Recurse -File).Count, $x)
+}
 $missing = $Jobs | Where-Object { -not (Test-Path (Join-Path $mod $_.Path)) } | ForEach-Object { [regex]::Escape($_.Path) }
 if ($missing) {
   [void][Vpk]::Extract((Join-Path $GameDir "pak01_dir.vpk"), ('^(' + ($missing -join '|') + ')$'), $base)
